@@ -18,7 +18,7 @@ interface Step {
 interface Vertical { id: string; name: string; avatar: string; market: string | null; competitors: string | null; promiseChanges: string | null; notes: string | null; mechanism: string | null }
 interface DeliveryData {
   verticalsEnabled: boolean; verticals: Vertical[]; vertical: Vertical | null;
-  gate: { ok: boolean; missing: string[] }; mechanism: string | null; driveFolderUrl: string | null;
+  gate: { ok: boolean; missing: string[] }; mechanism: string | null; driveFolderUrl: string | null; deliverableLanguage: 'fr' | 'en';
   generationConfigured: boolean; steps: Step[];
 }
 
@@ -75,6 +75,16 @@ export function DeliveryScreen({ clientId }: { clientId: string }) {
     } catch (e) { setMsg({ kind: 'err', text: (e as Error).message }); }
   }
 
+  // Langue des livrables (décision 0037) : réglable ici comme dans la fiche client.
+  async function setLanguage(lang: 'fr' | 'en') {
+    setMsg(null);
+    try {
+      await api(`/agence/clients/${clientId}`, { method: 'PATCH', body: JSON.stringify({ deliverableLanguage: lang }) });
+      setMsg({ kind: 'ok', text: lang === 'en' ? 'Livrables rédigés en anglais pour ce client (prochaines rédactions).' : 'Livrables rédigés en français pour ce client (prochaines rédactions).' });
+      reload();
+    } catch (e) { setMsg({ kind: 'err', text: (e as ApiError).message }); }
+  }
+
   const chain = data?.steps.filter((s) => !s.recurring) ?? [];
   const toLaunch = chain.filter((s) => !s.contentMd && !s.resultUrl && !s.queued).length;
   const queued = data?.steps.filter((s) => s.queued).length ?? 0;
@@ -85,7 +95,18 @@ export function DeliveryScreen({ clientId }: { clientId: string }) {
     <>
       <PageHead a="Delivery" b="du client"
         sub="Après l'onboarding, lancez le delivery : Claude rédige toute la chaîne du master prompt (recherche, offre, VSL, landing, ads, séquences, formulaire, campagne). Vous relisez chaque pièce, la modifiez ou la faites reprendre, puis la validez : le client la voit aussitôt dans son espace."
-        right={<button class="ghost-btn" onClick={copyMasterPrompt}>Copier le master prompt</button>} />
+        right={<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          {data && (
+            <label class="small" style="display:flex;gap:6px;align-items:center" title="Langue de rédaction de toutes les pièces de ce client. L'espace reste en français.">
+              <span class="muted">Langue des livrables</span>
+              <select value={data.deliverableLanguage} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value as 'fr' | 'en')}>
+                <option value="fr">🇫🇷 Français</option>
+                <option value="en">🇬🇧 English</option>
+              </select>
+            </label>
+          )}
+          <button class="ghost-btn" onClick={copyMasterPrompt}>Copier le master prompt</button>
+        </div>} />
       {error && <ErrorBox error={error} />}
       {loading && !data && <Loading />}
       {msg && <div class={`banner ${msg.kind === 'ok' ? 'accent' : 'alert'}`} role="status"><span>{msg.text}</span></div>}

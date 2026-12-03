@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import {
   ALL_QUESTIONS, ALWAYS_SECTIONS, CHAIN_STEPS, DELIVERY_STEPS, DELIVERY_STEP_BY_KEY, MASTER_PROMPT, ONBOARDING_SECTIONS, deliveryGate, derived,
-  formatDate, formatEuros, formatInt, formatPercent, type Integrations, isAnswered, languageDirective, masterSection, stepAvailability, stepInstructions, validationBlocker,
+  formatDate, formatEuros, formatInt, formatPercent, type Integrations, isAnswered, deliverableLanguage, languageDirective, masterSection, stepAvailability, stepInstructions, validationBlocker,
   type DeliveryStep,
 } from '@obsidian/domain';
 import type { AppEnv, Bindings, ClientRow } from '../env.ts';
@@ -105,6 +105,7 @@ delivery.get('/:clientId/delivery', async (c) => {
     gate: st.gate,
     mechanism: st.mechanism,
     driveFolderUrl: st.client.drive_folder_url ?? null,
+    deliverableLanguage: deliverableLanguage(st.client.deliverable_language),
     generationConfigured: Boolean(c.env.DELIVERY_ROBOT_TOKEN),
     steps: DELIVERY_STEPS.map((s) => serializeStep(s, st)),
   });

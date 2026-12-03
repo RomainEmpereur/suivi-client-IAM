@@ -379,3 +379,12 @@ describe('Langue des livrables (décision 0037)', () => {
     expect((await call(`/agence/clients/${B}`, { as: CLIENT_B, method: 'PATCH', body: { deliverableLanguage: 'en' } })).status).toBe(403);
   });
 });
+
+describe('Langue des livrables sur l’écran Delivery', () => {
+  it('le Delivery renvoie la langue réglée', async () => {
+    const { call } = boot();
+    expect((await get(call, B)).deliverableLanguage).toBe('fr');
+    await call(`/agence/clients/${B}`, { as: AGENCE, method: 'PATCH', body: { deliverableLanguage: 'en' } });
+    expect((await get(call, B)).deliverableLanguage).toBe('en');
+  });
+});
