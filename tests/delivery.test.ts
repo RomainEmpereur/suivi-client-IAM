@@ -353,3 +353,29 @@ describe('Delivery : verticales', () => {
     expect(page.rework).toMatchObject({ available: true, step: `s1c@${vid}` });
   });
 });
+
+describe('Langue des livrables (décision 0037)', () => {
+  it('français par défaut : aucune consigne de langue dans le brief', async () => {
+    const { call } = boot();
+    const brief = ((await (await call(`/robot/clients/${B}/delivery/s0/brief`, { headers: robotHeaders })).json()) as any).brief;
+    expect(brief).not.toContain('LANGUE DU LIVRABLE');
+    expect(((await (await call(`/agence/clients/${B}`, { as: AGENCE })).json()) as any).client.deliverableLanguage).toBe('fr');
+  });
+
+  it("anglais : la fiche l'enregistre, le brief le demande, une valeur inconnue est refusée", async () => {
+    const { call } = boot();
+    expect((await call(`/agence/clients/${B}`, { as: AGENCE, method: 'PATCH', body: { deliverableLanguage: 'de' } })).status).toBe(400);
+    expect((await call(`/agence/clients/${B}`, { as: AGENCE, method: 'PATCH', body: { deliverableLanguage: 'en' } })).status).toBe(200);
+    expect(((await (await call(`/agence/clients/${B}`, { as: AGENCE })).json()) as any).client.deliverableLanguage).toBe('en');
+    const brief = ((await (await call(`/robot/clients/${B}/delivery/s0/brief`, { headers: robotHeaders })).json()) as any).brief;
+    expect(brief).toContain('LANGUE DU LIVRABLE : ANGLAIS');
+    // Un autre client reste en français.
+    expect((await call(`/agence/clients/${A}`, { as: AGENCE })).status).toBe(200);
+    expect(((await (await call(`/agence/clients/${A}`, { as: AGENCE })).json()) as any).client.deliverableLanguage).toBe('fr');
+  });
+
+  it('le client ne peut pas changer la langue', async () => {
+    const { call } = boot();
+    expect((await call(`/agence/clients/${B}`, { as: CLIENT_B, method: 'PATCH', body: { deliverableLanguage: 'en' } })).status).toBe(403);
+  });
+});

@@ -48,6 +48,7 @@ export interface ClientRow {
   ads_live_synced_at?: string | null;
   verticals_enabled?: number;
   delivery_mechanism?: string | null;
+  deliverable_language?: string;
   is_demo: number;
 }
 

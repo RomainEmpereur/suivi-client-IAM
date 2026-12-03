@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import {
   ALL_QUESTIONS, ALWAYS_SECTIONS, CHAIN_STEPS, DELIVERY_STEPS, DELIVERY_STEP_BY_KEY, MASTER_PROMPT, ONBOARDING_SECTIONS, deliveryGate, derived,
-  formatDate, formatEuros, formatInt, formatPercent, type Integrations, isAnswered, masterSection, stepAvailability, stepInstructions, validationBlocker,
+  formatDate, formatEuros, formatInt, formatPercent, type Integrations, isAnswered, languageDirective, masterSection, stepAvailability, stepInstructions, validationBlocker,
   type DeliveryStep,
 } from '@obsidian/domain';
 import type { AppEnv, Bindings, ClientRow } from '../env.ts';
@@ -210,6 +210,8 @@ export function buildBrief(step: DeliveryStep, st: State, weekly: string | null)
   out.push(`Applique le master prompt de delivery au client ${client.name}, pour l'étape ${step.label} uniquement. ` +
     'Consomme les pièces des étapes précédentes reproduites ci-dessous : ne les réinvente pas.');
   out.push('');
+  const lang = languageDirective(client.deliverable_language);
+  if (lang) { out.push(lang); out.push(''); }
   if (v) {
     out.push(`## Verticale : ${v.name}`);
     out.push("Cette chaîne vise un AUTRE avatar que la verticale principale du client. Le produit, l'histoire du fondateur, les chiffres " +

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { addDaysYmd, clientThresholds, derived, todayParis } from '@obsidian/domain';
+import { addDaysYmd, clientThresholds, derived, languageDirective, todayParis } from '@obsidian/domain';
 import type { AppEnv, Bindings, ClientRow } from '../env.ts';
 import { requireAgency } from '../auth.ts';
 import { scopeClient } from '../scope.ts';
@@ -224,7 +224,7 @@ analysesRobot.get('/clients/:clientId/analyses/:analysisId/brief', async (c) => 
   }
   const previous = await all<{ title: string; severity: string; state: string; date: string }>(c.env.DB,
     `SELECT title, severity, state, date FROM recommendations WHERE client_id = ?1 AND (analysis_id IS NULL OR analysis_id != ?2) ORDER BY created_at DESC LIMIT 12`, client.id, a.id);
-  return c.json({ data: JSON.parse(data), previousRecommendations: previous, instructions: ANALYSIS_INSTRUCTIONS });
+  return c.json({ data: JSON.parse(data), previousRecommendations: previous, instructions: [languageDirective(client.deliverable_language), ANALYSIS_INSTRUCTIONS].filter(Boolean).join('\n\n') });
 });
 
 const ANALYSIS_INSTRUCTIONS = `Analyse les campagnes du client sur la période, à partir de « data » (instantané de l'espace : Meta + CRM) et, en lecture seule,

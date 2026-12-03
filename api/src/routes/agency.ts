@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { CHAIN_STEPS, DEFAULT_THRESHOLDS, computeAppointmentCounter, deliveryGate, safeDiv, type AppointmentLike } from '@obsidian/domain';
+import { CHAIN_STEPS, DEFAULT_THRESHOLDS, DELIVERABLE_LANGUAGES, computeAppointmentCounter, deliverableLanguage, deliveryGate, safeDiv, type AppointmentLike } from '@obsidian/domain';
 import type { AppEnv, ClientRow } from '../env.ts';
 import { requireAgency } from '../auth.ts';
 import { all, audit, first, newId, nowIso } from '../db.ts';
@@ -241,6 +241,7 @@ function editableClient(cl: ClientRow) {
     campaignsLaunchedAt: cl.campaigns_launched_at, driveFolderUrl: cl.drive_folder_url ?? null, masterTrackerUrl: cl.master_tracker_url ?? null, facebookPageId: cl.facebook_page_id ?? null, verticalsEnabled: Boolean(cl.verticals_enabled),
     adAccountCurrency: cl.ad_account_currency, adAccountTimezone: cl.ad_account_timezone,
     autoPublishRecos: Boolean(cl.auto_publish_recos), isDemo: Boolean(cl.is_demo),
+    deliverableLanguage: deliverableLanguage(cl.deliverable_language),
     thresholds, defaultThresholds: DEFAULT_THRESHOLDS,
   };
 }
@@ -297,6 +298,10 @@ function parseClientFields(body: Record<string, unknown>) {
   }
   if ('autoPublishRecos' in body) out.auto_publish_recos = body.autoPublishRecos ? 1 : 0;
   if ('verticalsEnabled' in body) out.verticals_enabled = body.verticalsEnabled ? 1 : 0;
+  if ('deliverableLanguage' in body) {
+    if (!DELIVERABLE_LANGUAGES.includes(body.deliverableLanguage as never)) throw new HttpError(400, 'Langue des livrables invalide (fr ou en).');
+    out.deliverable_language = body.deliverableLanguage;
+  }
   if ('thresholds' in body) {
     const t = body.thresholds;
     if (t == null || typeof t !== 'object' || Array.isArray(t)) throw new HttpError(400, 'Seuils invalides.');
